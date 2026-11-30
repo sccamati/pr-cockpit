@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The active pull requests of the chosen repository, with quiz and file progress. A pull
-// request is done when its quiz is passed — nothing else marks it.
+// The active pull requests of the chosen repository, with quiz and file progress. Both are
+// information, not a verdict: nothing marks a pull request "done" (B-44).
 import { useCockpit } from '@/cockpit'
 import { formatDate } from '@/lib/format'
 
@@ -9,13 +9,13 @@ const {
 } = useCockpit().pullRequests
 
 // ponytail: the list does not know a pull request's head, so a quiz passed before a push still
-// shows as done here until the pull request is opened (inside, the quiz shows as out of date).
+// shows as passed here until the pull request is opened (inside, the quiz shows as out of date).
 function quizLabel(id: number): string {
   if (progressLoading.value) return '…'
   if (progressError.value) return '—'
   const progress = quizProgress.value[id]
   if (!progress) return 'bez quizu'
-  return progress.correct === progress.total ? '✓ zakończony' : `quiz ${progress.correct}/${progress.total}`
+  return progress.correct === progress.total ? '✓ quiz' : `quiz ${progress.correct}/${progress.total}`
 }
 </script>
 
@@ -29,7 +29,7 @@ function quizLabel(id: number): string {
       <span class="pr-number">#{{ pr.id }}</span>
       <span class="pr-title"><strong>{{ pr.title }}</strong><small>{{ pr.author }} · {{ pr.repository }}</small></span>
       <span class="status">{{ pr.status }}</span>
-      <span class="pr-progress" :class="{ 'pr-progress--done': quizLabel(pr.id) === '✓ zakończony', 'pr-progress--none': quizLabel(pr.id) === 'bez quizu' }"
+      <span class="pr-progress" :class="{ 'pr-progress--done': quizLabel(pr.id) === '✓ quiz', 'pr-progress--none': quizLabel(pr.id) === 'bez quizu' }"
         :aria-label="`Quiz: ${quizLabel(pr.id)}`">{{ quizLabel(pr.id) }}</span>
       <span class="pr-files">{{ fileReviewProgress[pr.id] ? `${fileReviewProgress[pr.id]!.reviewed}/${fileReviewProgress[pr.id]!.total} plików` : '' }}</span>
       <span class="pr-date">Utworzono {{ formatDate(pr.createdAt) }}</span>

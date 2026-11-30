@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// US-P6. The walkthrough has an end, and the quiz is what makes it the end of the review: the
-// pull request counts as done only once every question is passed.
+// US-P6. The walkthrough has an end, and the end is where the quiz's answers open (B-44): the
+// questions were read before the code, the answers are compared after it.
 import { useCockpit } from '@/cockpit'
 import { fileDirectory, fileName } from '@/lib/format'
 import QuizPanel from '@/features/quiz/QuizPanel.vue'
 
 const { quiz, walk, backToList } = useCockpit()
-const { quizPassed } = quiz
 const { walkPaths, walkReadCount, walkSkippedPaths, walkOutsideCount, returnToWalkFile, leaveWalkthrough } = walk
+// Stays open for the rest of this pull request, so a file opened from here keeps them in the rail.
+quiz.answersShown.value = true
 </script>
 
 <template>
@@ -32,7 +33,7 @@ const { walkPaths, walkReadCount, walkSkippedPaths, walkOutsideCount, returnToWa
     </section>
     <div class="walk-actions">
       <button type="button" class="walk-primary" @click="leaveWalkthrough">Zejdź do pozostałych plików</button>
-      <button type="button" class="walk-finish" @click="backToList">{{ quizPassed ? 'Zakończ ten PR ✓' : 'Wróć do listy (PR niezakończony)' }}</button>
+      <button type="button" class="walk-finish" @click="backToList">Wróć do listy</button>
     </div>
   </section>
 </template>

@@ -447,7 +447,7 @@ describe('PR review', () => {
     wrapper.unmount()
   })
 
-  // A pull request is done when its quiz is passed; the list says so, and nothing else does.
+  // The list carries the quiz as information; nothing calls a pull request done (B-44).
   it('shows the quiz on the list and in the header, and composes nothing on open', async () => {
     api.quizProgress.mockResolvedValue([{ pullRequestId: 123, correct: 2, total: 2 }])
     api.savedQuiz.mockResolvedValue({
@@ -456,7 +456,7 @@ describe('PR review', () => {
     const wrapper = mount(App)
     await flushPromises()
 
-    expect(wrapper.find('.pr-progress').text()).toBe('✓ zakończony')
+    expect(wrapper.find('.pr-progress').text()).toBe('✓ quiz')
     await wrapper.find('.pr-row').trigger('click')
     await flushPromises()
 
@@ -484,6 +484,10 @@ describe('PR review', () => {
     expect(api.composeQuiz).toHaveBeenCalledWith('project', 'repo-a', 123, false)
     expect(wrapper.findAll('.quiz-section .quiz-kind').map(kind => kind.text()))
       .toEqual(['Pytanie 1 z 2 · Cel', 'Pytanie 2 z 2 · Biznes'])
+    // B-44: nothing read yet, so the answers wait.
+    expect(wrapper.find('.quiz-section .quiz-reveal').exists()).toBe(false)
+    expect(wrapper.findAll('.quiz-section .quiz-later')).toHaveLength(2)
+    expect(wrapper.find('.quiz-section').text()).not.toContain('Pierwszy.')
     // A file under a question opens it, from the tree.
     await wrapper.findAll('.quiz-section .quiz-files .critical-open')[1]!.trigger('click')
     await flushPromises()

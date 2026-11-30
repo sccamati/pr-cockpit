@@ -1313,3 +1313,22 @@ Status: zrobione 5 lis 2026 na prośbę użytkownika. Backend 217/217 (Release).
 **Co zostaje.** `scripts/start.ps1` dalej uruchamia tryb deweloperski z hot reload. Po zmianach w kodzie trzeba ponownie uruchomić `install-shortcut.ps1`, bo skrót odpala to, co zostało zbudowane.
 
 **Świadomie pominięte (`ponytail`).** Brak automatycznego przebudowania przy nieaktualnym `publish/` i brak ReadyToRun/trimmingu — do dodania, jeśli start albo zapominanie o przebudowie zacznie przeszkadzać.
+
+### B-44 — Pytania quizu przed kodem, odpowiedzi po nim; koniec stanu „zakończony”
+
+Status: zrobione 30 lis 2026 na prośbę użytkownika (decyzję o kolejności zostawił „na podstawie badań”). Frontend 136/136 (nowy test w `Walkthrough.test.ts`, rozszerzony test szyny w `App.test.ts`, zmienione oczekiwane napisy), `vue-tsc` i `vite build` przechodzą. `npm run visual`: zmiany oczekiwane — blok pytań w scenariuszach przejścia (`walk`, `quizback`), krótszy tekst statusu quizu w szynie przesuwa wszystko pod nim (scenariusze z szyną), „✓ quiz” na liście; obejrzane `walk` (jasny i wąski), `opened`, `quizreveal`. Backend bez zmian. **Niepotwierdzone na prawdziwym PR.**
+
+**Potrzeba.** Użytkownik nie ma czasu odpowiadać na pytania, ale pytania i odpowiedzi pomagają mu zrozumieć PR. Chciał je czytać przed plikami. Bramka „zakończony dopiero po zaliczeniu” przestała więc cokolwiek znaczyć — to ten sam los co checklisty (B-39).
+
+**Decyzja i jej podstawa.** Pytania przed kodem, odpowiedzi po nim, przy każdym PR:
+- próba odpowiedzi przed lekturą, nawet nieudana, poprawia zapamiętanie (pretesting effect: Richland, Kornell, Kao 2009; Kornell, Hays, Bjork 2009);
+- odpowiedź AI przeczytana przed kodem kotwiczy — w eksperymencie z recenzjami od LLM recenzenci skupiali się na tym, co wskazało narzędzie (Tufano i in. 2024, arXiv 2411.11401); wymuszenie własnego myślenia przed podpowiedzią AI zmniejsza nadmierne zaufanie (Buçinca, Malaya, Gajos, CSCW 2021);
+- pytanie wskazuje miejsce, nie wniosek, więc kotwiczy słabiej niż odpowiedź.
+
+**Zmiana.**
+- `useQuiz.answersShown` — ustawia je `WalkDone`, zeruje `resetQuiz`. `QuizPanel` pokazuje „Pokaż odpowiedź” tylko po nim albo gdy wszystkie pliki są oznaczone; wcześniej „Odpowiedź pokaże się po przeczytaniu plików. Najpierw zgadnij sam.”
+- `DiffPanel`: w przejściu (szyna schowana) `<details class="walk-questions">` z samymi pytaniami pod paskiem kroku — rozwinięte na pierwszym kroku, pytanie o otwarty plik pogrubione.
+- Bez stanu „zakończony”: `WalkDone` ma zwykłe „Wróć do listy”, lista PR pokazuje „✓ quiz” zamiast „✓ zakończony”, status w panelu mówi, że odpowiadanie jest dobrowolne.
+
+**Świadomie pominięte (`ponytail`).** Quiz zwykle przychodzi krok lub dwa po starcie przejścia, więc trafia na zwinięty blok — licznik w nagłówku bloku jest podpowiedzią. Ukrycie wzorca jest tylko w UI. Ekran wejścia nadal pokazuje Summary AI przed kodem (z niego wynika propozycja ścieżki) — to też kotwica; do zmiany, jeśli opis PR okaże się wystarczający do orientacji.
+

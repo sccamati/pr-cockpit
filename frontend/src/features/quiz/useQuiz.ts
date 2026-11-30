@@ -21,12 +21,17 @@ export const quizKindLabels: Record<QuizKind, string> = {
 const composing = new Map<string, Promise<Quiz>>()
 
 /**
- * The quiz that closes a review. Composed in the background when a walkthrough starts — a
- * click, so opening a pull request still costs nothing (US-P1) — and graded one answer at
- * a time. The pull request counts as done only when every question is passed for its head.
+ * The quiz of a review. Composed in the background when a walkthrough starts — a click, so
+ * opening a pull request still costs nothing (US-P1). Its questions are read before the code
+ * and its answers after it (B-44); answering is optional and graded one answer at a time.
+ * Nothing gates on it any more — a quiz you must pass was a checklist nobody ticked.
  */
 export function useQuiz({ details, projectId, repositoryId }: PrScope) {
   const quiz = ref<Quiz | null>(null)
+  // Set by the walkthrough's closing screen. Before it, the answer key stays out of sight:
+  // a guess made before reading teaches more than an answer read first, and an answer read
+  // first is the narrative the code then gets checked against.
+  const answersShown = ref(false)
   const quizLoading = ref(false)
   const quizComposing = ref(false)
   const quizError = ref('')
@@ -48,6 +53,7 @@ export function useQuiz({ details, projectId, repositoryId }: PrScope) {
   function resetQuiz() {
     ++quizRequestId
     quiz.value = null
+    answersShown.value = false
     quizLoading.value = false
     quizComposing.value = false
     quizError.value = ''
@@ -123,7 +129,7 @@ export function useQuiz({ details, projectId, repositoryId }: PrScope) {
   }
 
   return {
-    quiz, quizLoading, quizComposing, quizError, answering, answerError, drafts, quizStale, quizPassed,
+    quiz, answersShown, quizLoading, quizComposing, quizError, answering, answerError, drafts, quizStale, quizPassed,
     resetQuiz, loadQuiz, composeQuiz, answerQuestion,
   }
 }

@@ -1,17 +1,21 @@
 <script setup lang="ts">
-// The quiz that closes a review. One panel, two homes: the walkthrough's closing screen and
-// the rail. A file under a question leads back into the code — into the walkthrough when the
-// file is on its path, into the tree otherwise.
+// The quiz of a review. One panel, two homes: the walkthrough's closing screen and the rail.
+// A file under a question leads back into the code — into the walkthrough when the file is on
+// its path, into the tree otherwise. Answers stay hidden until the code is read (B-44).
+import { computed } from 'vue'
 import { useCockpit } from '@/cockpit'
 import { fileDirectory, fileName } from '@/lib/format'
 import { quizKindLabels } from './useQuiz'
 
-const { quiz: quizState, walk, openCriticalFile } = useCockpit()
+const { quiz: quizState, walk, review, openCriticalFile } = useCockpit()
 const {
-  quiz, quizLoading, quizComposing, quizError, answering, answerError, drafts, quizStale, quizPassed,
+  quiz, answersShown, quizLoading, quizComposing, quizError, answering, answerError, drafts, quizStale, quizPassed,
   composeQuiz, answerQuestion,
 } = quizState
 const { view, walkPaths, returnToWalkFile, leaveWalkthrough } = walk
+const { remainingCount } = review
+// Read the code first: the closing screen, or every file marked, opens the answers.
+const answersOpen = computed(() => answersShown.value || remainingCount.value === 0)
 
 function openQuestionFile(path: string) {
   if (view.value === 'done' && walkPaths.value.includes(path)) return returnToWalkFile(path)
@@ -27,7 +31,7 @@ function openQuestionFile(path: string) {
     <p v-if="quizError" class="notice error" role="alert">{{ quizError }}</p>
 
     <template v-if="!quiz && !quizLoading && !quizComposing">
-      <p class="muted">Kilka pytań o to, co zmienia ten PR i jak to zrobiono. PR jest zakończony dopiero po zaliczeniu wszystkich.</p>
+      <p class="muted">Kilka pytań o to, co zmienia ten PR i jak to zrobiono. Przeczytaj je przed kodem — odpowiedzi pokażą się po przeczytaniu plików.</p>
       <button type="button" class="quiz-compose" @click="composeQuiz()">Ułóż quiz (uruchomi AI)</button>
     </template>
 
@@ -35,8 +39,8 @@ function openQuestionFile(path: string) {
       <p v-if="quizStale" class="notice quiz-stale" role="status">PR zmienił się od ułożenia tego quizu, więc nie da się go już zaliczyć.
         <button type="button" class="retry" :disabled="quizComposing" @click="composeQuiz(true)">Ułóż nowy (uruchomi AI)</button>
       </p>
-      <p v-else-if="quizPassed" class="quiz-status quiz-status--passed" role="status">PR zakończony ✓ Wszystkie pytania zaliczone.</p>
-      <p v-else class="quiz-status" role="status">Zaliczone {{ quiz.correct }} z {{ quiz.total }}. PR będzie zakończony po zaliczeniu wszystkich.</p>
+      <p v-else-if="quizPassed" class="quiz-status quiz-status--passed" role="status">Wszystkie pytania zaliczone ✓</p>
+      <p v-else class="quiz-status" role="status">Zaliczone {{ quiz.correct }} z {{ quiz.total }}. Odpowiadanie jest dobrowolne.</p>
 
       <ol class="quiz-questions">
         <li v-for="(question, index) in quiz.questions" :key="question.id" class="quiz-question"
@@ -73,13 +77,14 @@ function openQuestionFile(path: string) {
               <span v-if="question.attemptCount > 0" class="muted">Próby: {{ question.attemptCount }}</span>
             </div>
             <p v-if="answerError?.id === question.id" class="notice error" role="alert">{{ answerError.text }}</p>
-            <!-- For a pull request not worth digging into: read the answer instead of working it
-                 out. Folded, so it never gives itself away, and reading it passes nothing. -->
-            <details class="quiz-reveal">
+            <!-- Compare, after reading: what surprises you is where to look again. Folded, so it
+                 never gives itself away, and reading it passes nothing. -->
+            <details v-if="answersOpen" class="quiz-reveal">
               <summary>Pokaż odpowiedź</summary>
               <ul><li v-for="(point, line) in question.expectedPoints" :key="line">{{ point }}</li></ul>
               <p class="muted">Podejrzenie nie zalicza pytania — zalicza je tylko sprawdzona odpowiedź.</p>
             </details>
+            <p v-else class="muted quiz-later">Odpowiedź pokaże się po przeczytaniu plików. Najpierw zgadnij sam.</p>
           </template>
         </li>
       </ol>
@@ -114,5 +119,6 @@ function openQuestionFile(path: string) {
 .quiz-reveal { margin-top: 8px; font-size: 13px; }
 .quiz-reveal summary { cursor: pointer; color: var(--text-soft); }
 .quiz-reveal .muted { margin: 4px 0 0; font-size: 12px; }
+.quiz .quiz-later { margin-top: 8px; font-size: 12px; }
 .quiz-regenerate { align-self: flex-start; font-size: 12px; }
 </style>

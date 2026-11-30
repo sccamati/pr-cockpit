@@ -9,7 +9,7 @@ const {
   matchingFiles, unreviewedMatches, codeFiles, noiseFiles, fileTree, noiseTree, expandAll, nextUnreviewedPath, setFilterIteration,
 } = fileList
 const { reviewedPaths, stalePaths, fileReviewError, remainingCount, toggleCritical } = review
-const { quizPassed } = quiz
+const { quiz: quizValue, quizPassed } = quiz
 const { walkWorthwhile, enterWalkthrough } = walk
 
 function openNextUnreviewed() {
@@ -31,7 +31,7 @@ function openNextUnreviewed() {
       </p>
       <p v-if="fileReviewError" class="notice error file-review-error" role="alert">{{ fileReviewError }}</p>
       <p v-if="details.changedFiles.length && remainingCount === 0" class="review-complete" role="status">
-        Wszystkie pliki obejrzane.<template v-if="!quizPassed"> Został quiz — w szynie po prawej.</template>
+        Wszystkie pliki obejrzane.<template v-if="quizValue && !quizPassed"> Odpowiedzi quizu są już w szynie po prawej — porównaj ze swoimi.</template>
       </p>
     </div>
     <p v-if="details.changedFiles.length === 0" class="file-list-empty">Brak zmienionych plików.</p>

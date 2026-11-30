@@ -534,7 +534,7 @@ describe('US-P6 — domknięcie', () => {
 
     // The quiz composed in the background when the walkthrough started is waiting here.
     expect(done.findAll('.quiz-question')).toHaveLength(2)
-    expect(done.find('.walk-finish').text()).toBe('Wróć do listy (PR niezakończony)')
+    expect(done.find('.walk-finish').text()).toBe('Wróć do listy')
 
     // One action returns to a file that was skipped.
     await wrapper.find('.walk-skipped .critical-open').trigger('click')
@@ -576,6 +576,37 @@ describe('quiz na koniec przeglądu', () => {
     wrapper.unmount()
   })
 
+  // B-44. Questions before the code, answers after it: a guess made before reading teaches
+  // more than an answer read first, and an answer read first is what the code gets checked against.
+  it('shows the questions while reading and their answers only at the end', async () => {
+    const wrapper = await openPr()
+    await wrapper.find('.walk-primary').trigger('click')
+    await flushPromises()
+
+    const questions = wrapper.find('.walk-questions')
+    expect((questions.element as HTMLDetailsElement).open).toBe(true)
+    expect(questions.findAll('li').map(item => item.text())).toEqual(['Po co ta zmiana?', 'Czego potrzebuje na środowisku?'])
+    expect(wrapper.text()).not.toContain('Punkt q1.')
+
+    // Step 2 is b.cs, the file the first question points at.
+    await wrapper.find('.walk-actions--sticky .walk-primary').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.walk-question--here').text()).toBe('Po co ta zmiana?')
+
+    for (let index = 1; index < 6; index++) {
+      await wrapper.find('.walk-actions--sticky .walk-primary').trigger('click')
+      await flushPromises()
+    }
+    expect(wrapper.find('.walk-questions').exists()).toBe(false)
+    expect(wrapper.findAll('.walk-done .quiz-reveal')).toHaveLength(2)
+
+    // Leaving the closing screen for a file keeps the answers open in the rail.
+    await wrapper.findAll('.walk-done .quiz-files .critical-open')[1]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.quiz-section .quiz-reveal')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
   // A quick look instead of working it out: the answer sits folded under every open question,
   // and reading it costs no model run and passes nothing.
   it('folds the answer under an open question and does not pass it for reading', async () => {
@@ -593,7 +624,7 @@ describe('quiz na koniec przeglądu', () => {
     expect(api.answerQuiz).not.toHaveBeenCalled()
     expect(wrapper.findAll('.walk-done .quiz-question--passed')).toHaveLength(0)
     expect(wrapper.find('.pr-header-progress').text()).toBe('Quiz 0 / 2')
-    expect(wrapper.find('.walk-finish').text()).toBe('Wróć do listy (PR niezakończony)')
+    expect(wrapper.find('.walk-finish').text()).toBe('Wróć do listy')
     wrapper.unmount()
   })
 
@@ -608,7 +639,7 @@ describe('quiz na koniec przeglądu', () => {
     expect(wrapper.find('.walk-done .quiz-wrong').text()).not.toContain('Punkt q2.')
     expect(wrapper.find('.walk-done').text()).not.toContain('Wzorcowo')
     expect((wrapper.findAll('.walk-done .quiz-reveal')[1]!.element as HTMLDetailsElement).open).toBe(false)
-    expect(wrapper.find('.walk-finish').text()).toBe('Wróć do listy (PR niezakończony)')
+    expect(wrapper.find('.walk-finish').text()).toBe('Wróć do listy')
 
     // h.cs is not on the reading path, so it opens in the tree — where the rail keeps the quiz.
     const links = wrapper.findAll('.walk-done .quiz-files .critical-open')
@@ -641,7 +672,7 @@ describe('quiz na koniec przeglądu', () => {
     wrapper.unmount()
   })
 
-  it('calls the pull request done only when every question is passed', async () => {
+  it('marks the quiz passed only when every question is passed', async () => {
     const wrapper = await openPr()
     await walkToTheEnd(wrapper)
 
@@ -649,11 +680,11 @@ describe('quiz na koniec przeglądu', () => {
     expect(wrapper.findAll('.walk-done .quiz-question--passed')).toHaveLength(1)
     expect(wrapper.find('.walk-done').text()).toContain('Wzorcowo')
     expect(wrapper.find('.pr-header-progress').text()).toBe('Quiz 1 / 2')
-    expect(wrapper.find('.walk-finish').text()).toBe('Wróć do listy (PR niezakończony)')
+    expect(wrapper.find('.walk-finish').text()).toBe('Wróć do listy')
 
     await answer(wrapper, 'q2', 'Też dobrze.')
-    expect(wrapper.find('.quiz-status--passed').text()).toContain('PR zakończony')
-    expect(wrapper.find('.walk-finish').text()).toBe('Zakończ ten PR ✓')
+    expect(wrapper.find('.quiz-status--passed').text()).toContain('Wszystkie pytania zaliczone')
+    expect(wrapper.find('.walk-finish').text()).toBe('Wróć do listy')
     expect(wrapper.find('.pr-header-progress').text()).toBe('Quiz ✓')
     wrapper.unmount()
   })
